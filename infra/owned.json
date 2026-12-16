@@ -1,0 +1,6 @@
+[
+  "aws_s3_bucket.lab",
+  "google_storage_bucket.lab",
+  "azurerm_resource_group.lab",
+  "azurerm_resource_group_template_deployment.foundation"
+]

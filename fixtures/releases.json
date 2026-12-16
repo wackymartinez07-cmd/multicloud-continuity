@@ -1,0 +1,4 @@
+[
+  {"release_id":"r17","config":{"region":"lab","batch_size":4,"mode":"steady"}},
+  {"release_id":"r18","config":{"region":"lab","batch_size":8,"mode":"burst"}}
+]

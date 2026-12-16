@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  },
+  "meta": {
+    "title": "Read committed bytes through a primary outage",
+    "output": "local.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "components": [
+    {
+      "id": "xr",
+      "type": "cloud",
+      "label": "Crossplane",
+      "sublabel": "SreSandbox XR"
+    },
+    {
+      "id": "drill",
+      "type": "database",
+      "label": "ConfigMap · drill",
+      "sublabel": "Run ID + scenario"
+    },
+    {
+      "id": "app",
+      "type": "backend",
+      "label": "Deployment · sandbox",
+      "sublabel": "Publisher + readers"
+    },
+    {
+      "id": "gates",
+      "type": "security",
+      "label": "Three loopback gates",
+      "sublabel": "Forward or refuse"
+    },
+    {
+      "id": "origin",
+      "type": "cloud",
+      "label": "Floci AWS · S3",
+      "sublabel": "Primary · immutable"
+    },
+    {
+      "id": "replica",
+      "type": "cloud",
+      "label": "Floci AZ · Blob",
+      "sublabel": "Verified warm copy"
+    },
+    {
+      "id": "witness",
+      "type": "database",
+      "label": "Floci GCP · GCS",
+      "sublabel": "control.json + CAS"
+    },
+    {
+      "id": "restore",
+      "type": "backend",
+      "label": "Manual failback",
+      "sublabel": "Repair and re-hash"
+    }
+  ],
+  "connections": [
+    {
+      "id": "edge-1",
+      "from": "xr",
+      "to": "drill",
+      "label": "Recreate",
+      "variant": "default"
+    },
+    {
+      "id": "edge-2",
+      "from": "xr",
+      "to": "app",
+      "label": "Owns",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-3",
+      "from": "drill",
+      "to": "app",
+      "label": "Mount",
+      "variant": "default"
+    },
+    {
+      "id": "edge-4",
+      "from": "app",
+      "to": "gates",
+      "label": "GET /current",
+      "variant": "default"
+    },
+    {
+      "id": "edge-5",
+      "from": "gates",
+      "to": "origin",
+      "label": "AWS loss",
+      "variant": "security"
+    },
+    {
+      "id": "edge-6",
+      "from": "gates",
+      "to": "replica",
+      "label": "Verify copy",
+      "variant": "default"
+    },
+    {
+      "id": "edge-7",
+      "from": "gates",
+      "to": "witness",
+      "label": "Promote once",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-8",
+      "from": "replica",
+      "to": "restore",
+      "label": "Restore S3",
+      "variant": "emphasis"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Private kind cluster · multicloud-continuity",
+      "wraps": [
+        "xr",
+        "drill",
+        "app",
+        "gates",
+        "origin",
+        "replica",
+        "witness",
+        "restore"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Invariant",
+      "items": [
+        "The witness is authoritative. Every read checks SHA-256."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Failover",
+      "items": [
+        "Three failures trigger a race on one GCS generation.",
+        "A 412 loser reads the winner. No witness means 503."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Recovery",
+      "items": [
+        "Only a verified reverse copy permits Azure → AWS."
+      ]
+    }
+  ]
+}

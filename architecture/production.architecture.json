@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  },
+  "meta": {
+    "title": "Production design — not deployed",
+    "output": "production.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "components": [
+    {
+      "id": "route",
+      "type": "frontend",
+      "label": "Health-aware router",
+      "sublabel": "TLS · verified reads"
+    },
+    {
+      "id": "a",
+      "type": "backend",
+      "label": "Reader A",
+      "sublabel": "AWS domain"
+    },
+    {
+      "id": "b",
+      "type": "backend",
+      "label": "Reader B",
+      "sublabel": "Azure domain"
+    },
+    {
+      "id": "s3",
+      "type": "database",
+      "label": "AWS · S3",
+      "sublabel": "Versioned primary"
+    },
+    {
+      "id": "blob",
+      "type": "database",
+      "label": "Azure · Blob",
+      "sublabel": "Warm replica"
+    },
+    {
+      "id": "gcs",
+      "type": "cloud",
+      "label": "GCP · GCS witness",
+      "sublabel": "Generation fence"
+    },
+    {
+      "id": "roles",
+      "type": "security",
+      "label": "Federated roles",
+      "sublabel": "Publish · read · promote"
+    },
+    {
+      "id": "ops",
+      "type": "external",
+      "label": "On-call",
+      "sublabel": "Hash + epoch alarms"
+    }
+  ],
+  "connections": [
+    {
+      "id": "edge-1",
+      "from": "route",
+      "to": "a",
+      "label": "Primary",
+      "variant": "default"
+    },
+    {
+      "id": "edge-2",
+      "from": "route",
+      "to": "b",
+      "label": "Reroute",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-3",
+      "from": "a",
+      "to": "s3",
+      "label": "Hash",
+      "variant": "default"
+    },
+    {
+      "id": "edge-4",
+      "from": "a",
+      "to": "gcs",
+      "label": "Observe",
+      "variant": "default"
+    },
+    {
+      "id": "edge-5",
+      "from": "b",
+      "to": "gcs",
+      "label": "CAS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-6",
+      "from": "b",
+      "to": "blob",
+      "label": "Verify",
+      "variant": "default"
+    },
+    {
+      "id": "edge-7",
+      "from": "roles",
+      "to": "route",
+      "label": "Trust",
+      "variant": "security"
+    },
+    {
+      "id": "edge-8",
+      "from": "ops",
+      "to": "b",
+      "label": "Fail back",
+      "variant": "emphasis"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Production design — not deployed · multicloud-continuity",
+      "wraps": [
+        "route",
+        "a",
+        "b",
+        "s3",
+        "blob",
+        "gcs",
+        "roles",
+        "ops"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Acknowledgement",
+      "items": [
+        "Replicate each release and check both hashes before commit.",
+        "Use scoped identities, encrypted links and version retention."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Recovery",
+      "items": [
+        "Reconcile checksums. Repair S3 before manual failback.",
+        "GCS loss stops reads and writes. Monitor every domain."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Objectives",
+      "items": [
+        "99.9% verified monthly reads. Five-minute promotion RTO.",
+        "RPO zero applies only to acknowledged releases."
+      ]
+    }
+  ]
+}
